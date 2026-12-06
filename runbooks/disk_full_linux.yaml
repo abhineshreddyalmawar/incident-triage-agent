@@ -1,0 +1,27 @@
+# Stage 1: the problem and the OS this runbook is for
+problem: disk_full
+os: linux
+
+# Stage 2: safe steps, read-only, the agent runs these on its own
+safe_steps:
+  - df -h /data
+  - du -ah /data | sort -rh | head -10
+
+# Stage 3: risky step, needs human approval before it runs
+risky_steps:
+  - command: "rm {file}"
+    needs_approval: true
+    path_rules:
+      - must start with /data/
+      - no wildcards (* or ?)
+      - no ".." in the path
+      - must be a file listed in the du output
+      - on any failed rule, escalate to a human instead of asking
+
+# Stage 4: verify, re-run this command and check the result
+verify:
+  command: df -h /data
+  fixed_when: used is below 80 percent
+
+# Stage 5: if still failing
+if_still_failing: escalate to a human

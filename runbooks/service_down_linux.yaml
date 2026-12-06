@@ -1,0 +1,21 @@
+# Stage 1: the problem and the OS this runbook is for
+problem: service_down
+os: linux
+
+# Stage 2: safe steps, read-only, the agent runs these on its own
+safe_steps:
+  - systemctl status nginx
+  - pgrep -c nginx
+
+# Stage 3: risky step, needs human approval before it runs
+risky_steps:
+  - command: "systemctl restart nginx"
+    needs_approval: true
+
+# Stage 4: verify, re-run this command and check the result
+verify:
+  command: pgrep -c nginx
+  fixed_when: count is 1 or more
+
+# Stage 5: if still failing
+if_still_failing: escalate to a human
