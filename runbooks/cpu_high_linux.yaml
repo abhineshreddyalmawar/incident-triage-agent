@@ -1,0 +1,26 @@
+# 1. problem and os: what problem is this, which operating system
+problem: cpu_high
+os: linux
+
+# 2. safe_steps: one read-only command that lists the top processes by CPU
+safe_steps: 
+  - ps aux --sort=-%cpu | head -6
+
+# 3. risky_steps: stop ONE process by its ID, command with a {pid} placeholder
+risky_steps:
+  - command: "kill {pid}"
+    needs_approval: true
+
+    pid_rules:
+      - the PID must be listed in the safe-step output
+      - the process name must not be on the protected list (nginx, sshd, amazon-ssm-agent, amazon-cloudwatch-agent, systemd)
+      - one process only, never a list or a wildcard
+      - on any failed rule, escalate to a human instead of asking
+
+# 4. verify: a command that shows CPU use now, and fixed_when (pick a number below the 80 percent alarm, with a margin like you did for disk)
+verify:
+  command: top -bn1 | head -5 
+  fixed_when: CPU use is below 50 percent
+
+# 5. if_still_failing: what happens next
+if_still_failing: escalate to a human

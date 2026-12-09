@@ -1,0 +1,26 @@
+# 1. problem and os
+problem: cpu_high
+os: windows
+
+# 2. safe_steps: one read-only command that lists the top 5 processes by CPU
+safe_steps:
+  - Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU
+
+# 3. risky_steps: stop ONE process by its ID, with a {pid} placeholder, needs_approval true
+risky_steps:
+  - command: Stop-Process -Id {pid}
+    needs_approval: true
+
+    pid_rules:
+      - the PID must be listed in the safe-step output
+      - the process name must not be on the protected list (System, svchost, lsass, csrss, services, AmazonSSMAgent, amazon-cloudwatch-agent)
+      - one process only, never a list or a wildcard
+      - on any failed rule, escalate to a human instead of asking
+
+# 4. verify: a command that shows CPU use now, plus fixed_when below 50 percent
+verify: 
+  command: (Get-Counter '\Processor(_Total)\% Processor Time').CounterSamples.CookedValue
+  fixed_when: CPU use is below 50 percent
+
+# 5. if_still_failing
+if_still_failing: escalate to a human
