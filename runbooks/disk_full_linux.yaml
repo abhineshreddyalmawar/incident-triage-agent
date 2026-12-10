@@ -20,7 +20,9 @@ risky_steps:
 
 # Stage 4: verify, re-run this command and check the result
 verify:
-  command: df -h /data
+  command: 
+    - sleep 10
+    - df -h /data
   fixed_when: used is below 80 percent
 
 # Stage 5: if still failing

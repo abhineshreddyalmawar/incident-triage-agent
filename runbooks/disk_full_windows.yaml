@@ -20,7 +20,9 @@ risky_steps:
 
 # Stage 4: verify, re-run this command and check the result
 verify:
-  command: Get-Volume -DriveLetter D
+  command: 
+    - Start-Sleep -Seconds 10
+    - Get-Volume -DriveLetter D
   fixed_when: free space is above 20 percent
 
 # Stage 5: if still failing
