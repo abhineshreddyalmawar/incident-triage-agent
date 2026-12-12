@@ -6,19 +6,24 @@ os: windows
 safe_steps:
   - Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU
 
-# 3. risky_steps: stop ONE process by its ID, with a {pid} placeholder, needs_approval true
+# 3. risky_steps: stop ONE process by its ID, with a {pid} placeholder
 risky_steps:
   - command: Stop-Process -Id {pid}
     needs_approval: true
+    max_attempts: 2
 
     pid_rules:
       - the PID must be listed in the safe-step output
-      - the process name must not be on the protected list (System, svchost, lsass, csrss, services, AmazonSSMAgent, amazon-cloudwatch-agent)
+      - the process name must not be on the protected list (System, svchost, lsass, csrss, services, AmazonSSMAgent, amazon-cloudwatch-agent, MsMpEng)
+      - never stop the PowerShell process that is running this command
       - one process only, never a list or a wildcard
       - on any failed rule, escalate to a human instead of asking
+      - before a second attempt, re-run the safe step and choose again from the new list
+      - after a second failed verify, escalate to a human
 
-# 4. verify: a command that shows CPU use now, plus fixed_when below 50 percent
-verify: 
+# 4. verify: a command that shows CPU use now
+verify:
+  wait_seconds: 10
   command: (Get-Counter '\Processor(_Total)\% Processor Time').CounterSamples.CookedValue
   fixed_when: CPU use is below 50 percent
 

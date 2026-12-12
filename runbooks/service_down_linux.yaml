@@ -14,9 +14,8 @@ risky_steps:
 
 # Stage 4: verify, re-run this command and check the result
 verify:
-  command: 
-  - sleep 10
-  - pgrep -c nginx
+  wait_seconds: 10
+  command: pgrep -c nginx
   fixed_when: count is 1 or more
 
 # Stage 5: if still failing

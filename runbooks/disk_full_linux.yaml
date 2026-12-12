@@ -11,6 +11,7 @@ safe_steps:
 risky_steps:
   - command: "rm {file}"
     needs_approval: true
+    file_selection: pick the largest file in the safe-step list, skipping the /data folder line itself; if two files are the same size, pick the first one listed
     path_rules:
       - must start with /data/
       - no wildcards (* or ?)
@@ -20,9 +21,8 @@ risky_steps:
 
 # Stage 4: verify, re-run this command and check the result
 verify:
-  command: 
-    - sleep 10
-    - df -h /data
+  wait_seconds: 10
+  command: df -h /data
   fixed_when: used is below 80 percent
 
 # Stage 5: if still failing

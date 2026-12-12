@@ -14,6 +14,7 @@ risky_steps:
 
 # Stage 4: verify, re-run this command and check the result
 verify:
+  wait_seconds: 10
   command: (Get-Process spoolsv -ErrorAction SilentlyContinue | Measure-Object).Count
   fixed_when: count is 1 or more
 
