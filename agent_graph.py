@@ -4,6 +4,8 @@ from langgraph.graph import StateGraph, START, END
 
 from parse_alarm import parse_alarm
 
+from severity import get_severity
+
 
 # Stage 1: the state, the agent's notebook that every node reads and writes
 class AgentState(TypedDict):
@@ -27,8 +29,9 @@ def receive_alarm(state):
 
 
 def classify(state):
-    print("node: classify (placeholder, session 7)")
-    return {"severity": "placeholder"}
+    print("node: classify")
+    severity = get_severity(state["env"], state["problem"])
+    return {"severity": severity}
 
 
 def safe_steps(state):
@@ -57,10 +60,17 @@ def escalate(state):
 
 
 # Stage 3: after receive_alarm, choose the next node from the state
+# Stage 3: routers, they choose the next node from the state
 def route_after_receive(state):
     if state.get("status") == "escalated":
         return "escalate"
     return "classify"
+
+
+def route_after_classify(state):
+    if state["severity"] == "SEV4":
+        return "summary"
+    return "safe_steps"
 
 
 # Stage 4: build the graph, add each node, then connect the edges
@@ -80,7 +90,11 @@ graph.add_conditional_edges(
     route_after_receive,
     {"classify": "classify", "escalate": "escalate"},
 )
-graph.add_edge("classify", "safe_steps")
+graph.add_conditional_edges(
+    "classify",
+    route_after_classify,
+    {"summary": "summary", "safe_steps": "safe_steps"},
+)
 graph.add_edge("safe_steps", "approval")
 graph.add_edge("approval", "fix_and_verify")
 graph.add_edge("fix_and_verify", "summary")
@@ -92,7 +106,7 @@ app = graph.compile()
 
 # Stage 5: run it twice, once with a real alarm name and once with an unknown one
 if __name__ == "__main__":
-    for name in ["linux-prod-disk-used-high", "mac-prod-cpu-high"]:
+    for name in ["linux-prod-disk-used-high", "windows-dev-cpu-high", "mac-prod-cpu-high"]:
         print("---", name)
         result = app.invoke({"alarm_name": name, "instance_id": "i-example"})
         print("final state:", result)
