@@ -1,6 +1,0 @@
-langgraph
-langchain
-langchain-anthropic
-python-dotenv
-ipykernel
-boto3
